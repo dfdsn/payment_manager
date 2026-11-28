@@ -14,7 +14,7 @@ Este registro acompanha o PRD v2.0, os épicos e a especificação técnica. **A
 | D04 | PostgreSQL em Docker e migrações Flyway. | Sem H2 para validar comportamento de persistência; sem atualização automática de esquema em produção. |
 | D05 | Um repositório GitHub, `main`, branches por história e PR. | Sem branch `develop`; documentação acompanha cada entrega. Proteções reais dependem da configuração do repositório. |
 | D06 | Build fora da VPS e duas imagens privadas no Docker Hub. | Backend e frontend publicados pela CI; servidor executa Compose com imagens. Resolver P01 antes da publicação. |
-| D07 | Release por tag semântica sobre `main`, imagens identificáveis e imutáveis. | Registrar commit, tags e digests do par de imagens; não usar `latest` para selecionar produção. |
+| D07 | Release por tag semântica sobre `main`, imagens identificáveis e imutáveis. | Registrar commit, tags e digests do par de imagens; não usar `latest` para selecionar produção. Em 28/11/2026 Diego aprovou também publicar a cada push em `main` (após CI verde), no mesmo Docker Hub privado, com tags `sha-<commit>` (imutável, usada em produção) e `main` (móvel, nunca usada para selecionar produção). |
 | D08 | VPS Hostinger KVM 2, domínio `contas.malyah.tech`. | Mesma origem para frontend e `/api/v1`; confirmar recursos livres e HTTPS em P02/P07. |
 | D09 | Sessão no servidor, persistida via JDBC, cookie seguro. | Sem JWT/Redis; expiração por 7 dias de inatividade e limite absoluto de 30 dias; reset de senha revoga sessões. |
 | D10 | Confirmação de email 24h, recuperação 30min, convite 7 dias. | Tokens de uso único, armazenados como hash; reenvio explícito invalida o token anterior. |

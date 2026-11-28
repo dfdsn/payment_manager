@@ -385,6 +385,23 @@ Secrets do GitHub:
 
 Após checks verdes e commit em `main`, uma tag como `v1.0.0` aciona `.github/workflows/release.yml`. O workflow valida SemVer, reexecuta gates, publica as duas imagens com tag `1.0.0` e salva um manifesto com commit/digests. Não publica `latest`. A publicação não foi executada nesta etapa.
 
+Além da release, `.github/workflows/publish-main.yml` publica as duas imagens a cada push em `main`, **somente depois que o CI daquele commit fica verde**. Usa os mesmos secrets e repositórios privados e gera duas tags por imagem:
+
+- `sha-<commit completo>`: imutável; é a que deve ir em `BACKEND_IMAGE`/`FRONTEND_IMAGE` no servidor.
+- `main`: móvel, aponta para o último commit publicado; serve só para inspeção rápida, nunca para selecionar produção (D07).
+
+Enquanto P01 estiver aberta e os secrets não existirem, o workflow termina com aviso e não publica nada. Ele não substitui a release SemVer, que continua sendo o marco de versão com suíte completa.
+
+No servidor, depois de um `docker login` único com um token do Docker Hub **somente leitura** nos dois repositórios:
+
+```sh
+# .env do servidor
+BACKEND_IMAGE=usuario/account-manager-backend:sha-<commit>
+FRONTEND_IMAGE=usuario/account-manager-frontend:sha-<commit>
+
+BACKUP_CONFIRMED=yes deploy/scripts/update.sh   # pull, migration e up -d
+```
+
 ## VPS, atualização e rollback
 
 O roteiro detalhado está em [`docs/guias/operacao.md`](docs/guias/operacao.md). Em resumo:
