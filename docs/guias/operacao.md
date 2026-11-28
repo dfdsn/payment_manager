@@ -27,7 +27,7 @@ Relatórios ficam em `backend/target/site/jacoco`, `backend/target/pit-reports`,
 
 Crie o repositório Git, uma branch por história e PR para `main`. Proteja `main`, exija os jobs `backend` e `frontend`, revisão e histórico sem force-push. A CI não recebe segredos reais.
 
-Antes de publicar, resolva P01 e crie dois repositórios privados no Docker Hub. Configure no GitHub os secrets `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `DOCKERHUB_BACKEND_REPOSITORY` e `DOCKERHUB_FRONTEND_REPOSITORY`. O token deve ter o menor escopo possível.
+Antes de publicar, crie um repositório privado no Docker Hub (o plano gratuito basta; backend e frontend são separados pelo prefixo da tag). Configure no GitHub os secrets `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` e `DOCKERHUB_REPOSITORY`. O token deve ter o menor escopo possível.
 
 Depois dos gates e de um merge em `main`, crie uma tag SemVer, por exemplo `v1.0.0`. `release.yml` reexecuta os gates, publica backend/frontend com a mesma versão e produz um manifesto de commit e digests. Não reutilize a tag nem publique `latest`. Se uma imagem falhar, a release está incompleta; não esconda a falha sobrescrevendo tags.
 

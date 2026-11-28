@@ -71,7 +71,7 @@ Comandos e perfis sugeridos na especificação ainda são contratos a implementa
 
 Uma branch por história, PR para `main`, sem `develop`. Código e documentação juntos. Não reescrever histórico compartilhado. Proteções e checks devem ser configurados, não apenas citados no README.
 
-Release por tag semântica sobre commit de `main`, após gates. Publicar duas imagens privadas no Docker Hub, backend e frontend, e registrar digests do mesmo commit. Verificar P01 antes de publicar. Não tornar imagens públicas ou mudar registry por conveniência.
+Release por tag semântica sobre commit de `main`, após gates. Publicar as imagens privadas de backend e frontend num único repositório do Docker Hub (plano gratuito, separadas pelo prefixo da tag `backend-`/`frontend-`, decisão de Diego em 28/11/2026) e registrar digests do mesmo commit. Verificar P01 antes de publicar. Não tornar imagens públicas ou mudar registry por conveniência.
 
 A VPS Hostinger executa somente Docker Compose com imagens prontas. Não compilar no servidor. Publicação parcial não é release pronta; não sobrescrever tags para ocultar falha. Banco e backend não ficam expostos à internet.
 

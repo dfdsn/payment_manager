@@ -374,30 +374,29 @@ No GitHub, configure `main` protegida, exija PR e os jobs `backend` e `frontend`
 
 ## Docker Hub e release
 
-Antes de publicar, resolva P01: a conta precisa comportar **dois repositórios privados**. Não torne imagens públicas nem junte os artefatos para contornar o plano.
+Por decisão de Diego (28/11/2026), as duas imagens ficam num **único repositório privado** do Docker Hub, compatível com o plano gratuito, e são separadas pelo prefixo da tag (`backend-…`, `frontend-…`). Não torne imagens públicas.
 
 Secrets do GitHub:
 
 - `DOCKERHUB_USERNAME`
 - `DOCKERHUB_TOKEN` com escrita apenas nos repositórios necessários
-- `DOCKERHUB_BACKEND_REPOSITORY` (`usuario/account-manager-backend`)
-- `DOCKERHUB_FRONTEND_REPOSITORY` (`usuario/account-manager-frontend`)
+- `DOCKERHUB_REPOSITORY` (`usuario/account-manager`)
 
-Após checks verdes e commit em `main`, uma tag como `v1.0.0` aciona `.github/workflows/release.yml`. O workflow valida SemVer, reexecuta gates, publica as duas imagens com tag `1.0.0` e salva um manifesto com commit/digests. Não publica `latest`. A publicação não foi executada nesta etapa.
+Após checks verdes e commit em `main`, uma tag como `v1.0.0` aciona `.github/workflows/release.yml`. O workflow valida SemVer, reexecuta gates, publica as duas imagens com tags `backend-1.0.0` e `frontend-1.0.0` e salva um manifesto com commit/digests. Não publica `latest`. A publicação não foi executada nesta etapa.
 
-Além da release, `.github/workflows/publish-main.yml` publica as duas imagens a cada push em `main`, **somente depois que o CI daquele commit fica verde**. Usa os mesmos secrets e repositórios privados e gera duas tags por imagem:
+Além da release, `.github/workflows/publish-main.yml` publica as duas imagens a cada push em `main`, **somente depois que o CI daquele commit fica verde**. Usa os mesmos secrets e o mesmo repositório privado e gera duas tags por imagem:
 
-- `sha-<commit completo>`: imutável; é a que deve ir em `BACKEND_IMAGE`/`FRONTEND_IMAGE` no servidor.
-- `main`: móvel, aponta para o último commit publicado; serve só para inspeção rápida, nunca para selecionar produção (D07).
+- `backend-sha-<commit completo>` e `frontend-sha-<commit completo>`: imutáveis; são as que devem ir em `BACKEND_IMAGE`/`FRONTEND_IMAGE` no servidor.
+- `backend-main` e `frontend-main`: móveis, aponta para o último commit publicado; serve só para inspeção rápida, nunca para selecionar produção (D07).
 
 Enquanto P01 estiver aberta e os secrets não existirem, o workflow termina com aviso e não publica nada. Ele não substitui a release SemVer, que continua sendo o marco de versão com suíte completa.
 
-No servidor, depois de um `docker login` único com um token do Docker Hub **somente leitura** nos dois repositórios:
+No servidor, depois de um `docker login` único com um token do Docker Hub **somente leitura** no repositório:
 
 ```sh
 # .env do servidor
-BACKEND_IMAGE=usuario/account-manager-backend:sha-<commit>
-FRONTEND_IMAGE=usuario/account-manager-frontend:sha-<commit>
+BACKEND_IMAGE=usuario/account-manager:backend-sha-<commit>
+FRONTEND_IMAGE=usuario/account-manager:frontend-sha-<commit>
 
 BACKUP_CONFIRMED=yes deploy/scripts/update.sh   # pull, migration e up -d
 ```
