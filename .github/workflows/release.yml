@@ -76,14 +76,14 @@ jobs:
         with:
           context: backend
           push: true
-          tags: ${{ secrets.DOCKERHUB_REPOSITORY }}:backend-${{ steps.version.outputs.value }}
+          tags: ${{ secrets.DOCKERHUB_BACKEND_REPOSITORY }}:${{ steps.version.outputs.value }}
       - name: Build and push frontend
         id: frontend
         uses: docker/build-push-action@v6
         with:
           context: frontend
           push: true
-          tags: ${{ secrets.DOCKERHUB_REPOSITORY }}:frontend-${{ steps.version.outputs.value }}
+          tags: ${{ secrets.DOCKERHUB_FRONTEND_REPOSITORY }}:${{ steps.version.outputs.value }}
       - name: Write release manifest
         shell: bash
         run: |
@@ -91,8 +91,8 @@ jobs:
           printf '%s\n' \
             "version=${{ steps.version.outputs.value }}" \
             "commit=${GITHUB_SHA}" \
-            "backend=${{ secrets.DOCKERHUB_REPOSITORY }}:backend-${{ steps.version.outputs.value }}@${{ steps.backend.outputs.digest }}" \
-            "frontend=${{ secrets.DOCKERHUB_REPOSITORY }}:frontend-${{ steps.version.outputs.value }}@${{ steps.frontend.outputs.digest }}" \
+            "backend=${{ secrets.DOCKERHUB_BACKEND_REPOSITORY }}:${{ steps.version.outputs.value }}@${{ steps.backend.outputs.digest }}" \
+            "frontend=${{ secrets.DOCKERHUB_FRONTEND_REPOSITORY }}:${{ steps.version.outputs.value }}@${{ steps.frontend.outputs.digest }}" \
             > release/manifest.txt
       - uses: actions/upload-artifact@v4
         with:
