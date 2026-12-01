@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # Repositórios públicos de Diego no Docker Hub (não são segredo).
+  BACKEND_REPOSITORY: dfdsn/account-manager-api
+  FRONTEND_REPOSITORY: dfdsn/account-manager-web
+
 concurrency:
   group: release-${{ github.ref_name }}
   cancel-in-progress: false
@@ -76,14 +81,14 @@ jobs:
         with:
           context: backend
           push: true
-          tags: ${{ secrets.DOCKERHUB_BACKEND_REPOSITORY }}:${{ steps.version.outputs.value }}
+          tags: ${{ env.BACKEND_REPOSITORY }}:${{ steps.version.outputs.value }}
       - name: Build and push frontend
         id: frontend
         uses: docker/build-push-action@v6
         with:
           context: frontend
           push: true
-          tags: ${{ secrets.DOCKERHUB_FRONTEND_REPOSITORY }}:${{ steps.version.outputs.value }}
+          tags: ${{ env.FRONTEND_REPOSITORY }}:${{ steps.version.outputs.value }}
       - name: Write release manifest
         shell: bash
         run: |
@@ -91,8 +96,8 @@ jobs:
           printf '%s\n' \
             "version=${{ steps.version.outputs.value }}" \
             "commit=${GITHUB_SHA}" \
-            "backend=${{ secrets.DOCKERHUB_BACKEND_REPOSITORY }}:${{ steps.version.outputs.value }}@${{ steps.backend.outputs.digest }}" \
-            "frontend=${{ secrets.DOCKERHUB_FRONTEND_REPOSITORY }}:${{ steps.version.outputs.value }}@${{ steps.frontend.outputs.digest }}" \
+            "backend=${{ env.BACKEND_REPOSITORY }}:${{ steps.version.outputs.value }}@${{ steps.backend.outputs.digest }}" \
+            "frontend=${{ env.FRONTEND_REPOSITORY }}:${{ steps.version.outputs.value }}@${{ steps.frontend.outputs.digest }}" \
             > release/manifest.txt
       - uses: actions/upload-artifact@v4
         with:

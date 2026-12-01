@@ -380,8 +380,8 @@ Secrets do GitHub:
 
 - `DOCKERHUB_USERNAME`
 - `DOCKERHUB_TOKEN` (Personal Access Token com permissão *Read & Write*)
-- `DOCKERHUB_BACKEND_REPOSITORY` (`usuario/repositorio-backend`)
-- `DOCKERHUB_FRONTEND_REPOSITORY` (`usuario/repositorio-frontend`)
+
+Os repositórios ficam fixos nos workflows: `dfdsn/account-manager-api` (backend) e `dfdsn/account-manager-web` (frontend).
 
 Após checks verdes e commit em `main`, uma tag como `v1.0.0` aciona `.github/workflows/release.yml`. O workflow valida SemVer, reexecuta gates, publica as duas imagens com tag `1.0.0` e salva um manifesto com commit/digests. Não publica `latest`. A publicação não foi executada nesta etapa.
 
@@ -396,8 +396,8 @@ No servidor não é preciso `docker login`, porque os repositórios são públic
 
 ```sh
 # .env do servidor
-BACKEND_IMAGE=usuario/repositorio-backend:sha-<commit>
-FRONTEND_IMAGE=usuario/repositorio-frontend:sha-<commit>
+BACKEND_IMAGE=dfdsn/account-manager-api:sha-<commit>
+FRONTEND_IMAGE=dfdsn/account-manager-web:sha-<commit>
 
 BACKUP_CONFIRMED=yes deploy/scripts/update.sh   # pull, migration e up -d
 ```

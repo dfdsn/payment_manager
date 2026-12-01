@@ -29,8 +29,9 @@ jobs:
     timeout-minutes: 30
     env:
       COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
-      BACKEND_REPOSITORY: ${{ secrets.DOCKERHUB_BACKEND_REPOSITORY }}
-      FRONTEND_REPOSITORY: ${{ secrets.DOCKERHUB_FRONTEND_REPOSITORY }}
+      # Repositórios públicos de Diego no Docker Hub (não são segredo).
+      BACKEND_REPOSITORY: dfdsn/account-manager-api
+      FRONTEND_REPOSITORY: dfdsn/account-manager-web
     steps:
       - name: Check Docker Hub secrets (P01)
         id: secrets
@@ -40,7 +41,7 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
           missing=""
-          for name in DOCKERHUB_USERNAME DOCKERHUB_TOKEN BACKEND_REPOSITORY FRONTEND_REPOSITORY; do
+          for name in DOCKERHUB_USERNAME DOCKERHUB_TOKEN; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
