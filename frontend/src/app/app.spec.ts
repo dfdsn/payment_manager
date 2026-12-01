@@ -1,6 +1,7 @@
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { Router, provideRouter } from '@angular/router';
 import { SwUpdate, VersionEvent } from '@angular/service-worker';
 import { BehaviorSubject, Subject } from 'rxjs';
@@ -31,6 +32,8 @@ describe('App shell (H09.1)', () => {
       imports: [App],
       providers: [
         provideRouter([{ path: '**', component: Screen }]),
+        // Without animations the drawer always reports open/close from a timer, never from a 200 ms-delayed CSS transition.
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: SessionStateService, useValue: { user, refresh } },
         { provide: BreakpointObserver, useValue: { observe: () => layout } },
         ...(options.serviceWorker === false ? [] : [{ provide: SwUpdate, useValue: {
@@ -99,6 +102,11 @@ describe('App shell (H09.1)', () => {
     button.click();
     fixture.detectChanges();
     expect(button.getAttribute('aria-expanded')).toBe('true');
+    // The drawer reports "opened" from a timer. Let it land before choosing a section,
+    // otherwise its late event reopens the menu after the choice closed it.
+    await new Promise(resolve => setTimeout(resolve));
+    await fixture.whenStable();
+    fixture.detectChanges();
 
     const link = Array.from(nav(element)!.querySelectorAll<HTMLAnchorElement>('a'))
       .find(anchor => anchor.getAttribute('href') === '/avisos')!;
