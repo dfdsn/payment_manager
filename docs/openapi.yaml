@@ -31,7 +31,10 @@ paths:
               type: object
               required: [file]
               properties: { file: { type: string, format: binary } }
-      responses: { '201': { description: Anexo promovido e disponível }, '409': { description: Limite ou chave conflitante } }
+      description: >-
+        H09.2: fotos tiradas pela câmera ou escolhidas na galeria do celular usam este mesmo endpoint, sem
+        análise por IA. O nginx aceita corpo de até 11 MB em /api (antes recusava acima de 1 MB com 413).
+      responses: { '201': { description: Anexo promovido e disponível }, '400': { description: Vazio, acima de 10 MB ou conteúdo que não é PDF/JPG/PNG }, '409': { description: Limite ou chave conflitante }, '413': { description: Requisição acima do limite do servidor } }
   /expenses/{expenseId}/attachments/{attachmentId}:
     get:
       summary: Baixa conteúdo privado após autorização

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { BrowserContext, expect, request as playwrightRequest, test } from '@playwright/test';
 
@@ -410,6 +411,35 @@ test('runs setup, email confirmation, login, reset and session revocation agains
   await guestPage.locator('li', { hasText: 'Aviso E2E' }).first().getByRole('link', { name: 'Abrir conta' }).click();
   await expect(guestPage).toHaveURL(/\/despesas\?despesa=/);
   await expect(guestPage.getByText('Anexos de Aviso E2E')).toBeVisible();
+  // H09.2: a phone-sized photo (several MB, above nginx's default 1 MB) chosen from the gallery, previewed, confirmed and stored.
+  const photo = Buffer.from(await guestPage.evaluate(() => {
+    const canvas = document.createElement('canvas'); canvas.width = 2000; canvas.height = 1500;
+    const context = canvas.getContext('2d')!; const pixels = context.createImageData(2000, 1500);
+    let seed = 7;
+    for (let i = 0; i < pixels.data.length; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; pixels.data[i] = i % 4 === 3 ? 255 : seed & 255; }
+    context.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/jpeg', 1).split(',')[1];
+  }), 'base64');
+  expect(photo.length).toBeGreaterThan(1.5 * 1024 * 1024);
+  expect(photo.length).toBeLessThan(10 * 1024 * 1024);
+  const capture = guestPage.getByTestId('image-capture');
+  const galleryChooser = guestPage.waitForEvent('filechooser');
+  await capture.getByRole('button', { name: 'Escolher da galeria' }).click();
+  await (await galleryChooser).setFiles({ name: 'foto-celular.jpg', mimeType: 'image/jpeg', buffer: photo });
+  await expect(capture.getByRole('img', { name: 'Prévia de foto-celular.jpg' })).toBeVisible();
+  const uploadResponse = guestPage.waitForResponse(response => response.url().endsWith('/attachments') && response.request().method() === 'POST');
+  await capture.getByRole('button', { name: 'Anexar imagem' }).click();
+  expect((await uploadResponse).status()).toBe(201);
+  await expect(guestPage.getByText(`foto-celular.jpg · ${photo.length} bytes`)).toBeVisible();
+  await expect(capture.getByTestId('image-capture-preview')).toHaveCount(0);
+  const storedPhoto = await guestPage.evaluate(async () => {
+    const id = new URL(location.href).searchParams.get('despesa');
+    const items = await (await fetch(`/api/v1/expenses/${id}/attachments`, { credentials: 'include' })).json() as { id: string; mediaType: string }[];
+    const content = await (await fetch(`/api/v1/expenses/${id}/attachments/${items[0].id}`, { credentials: 'include' })).arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', content);
+    return { count: items.length, mediaType: items[0].mediaType, hash: Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('') };
+  });
+  expect(storedPhoto).toEqual({ count: 1, mediaType: 'image/jpeg', hash: createHash('sha256').update(photo).digest('hex') });
   const avisoStatus = await guestPage.evaluate(async () => {
     const id = new URL(location.href).searchParams.get('despesa');
     return (await (await fetch(`/api/v1/expenses/${id}`, { credentials: 'include' })).json() as { status: string }).status;

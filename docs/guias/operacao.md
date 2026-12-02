@@ -60,7 +60,7 @@ docker compose --env-file .env -f compose.prod.yml pull db backend frontend
 
 Forneça o token no prompt, nunca na linha de comando nem no histórico. Resultado esperado: configuração válida e três imagens baixadas, sem build local.
 
-Aponte `contas.malyah.tech` para a VPS. P02 ainda deve escolher e testar o cliente ACME, cadeia, renovação automática e reload do proxy. O Compose atual expõe HTTP 80 apenas como baseline; não use dados reais antes do HTTPS. Banco e backend não devem publicar portas na internet.
+Aponte `contas.malyah.tech` para a VPS. P02 ainda deve escolher e testar o cliente ACME, cadeia, renovação automática e reload do proxy. O Compose atual expõe HTTP 80 apenas como baseline; não use dados reais antes do HTTPS. Banco e backend não devem publicar portas na internet. O proxy HTTPS escolhido na P02 deve aceitar corpos de até 11 MB em `/api/` (anexos e fotos do celular até 10 MB, H09.2), como o `frontend/nginx.conf`; o padrão de 1 MB do nginx recusa fotos com `413`.
 
 ## 5. Atualização, migration e saúde
 
