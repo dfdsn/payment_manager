@@ -71,7 +71,7 @@ Comandos e perfis sugeridos na especificação ainda são contratos a implementa
 
 Uma branch por história, PR para `main`, sem `develop`. Código e documentação juntos. Não reescrever histórico compartilhado. Proteções e checks devem ser configurados, não apenas citados no README.
 
-Release por tag semântica sobre commit de `main`, após gates. Publicar duas imagens privadas no Docker Hub, backend e frontend, e registrar digests do mesmo commit. Verificar P01 antes de publicar. Não tornar imagens públicas ou mudar registry por conveniência.
+Release por tag semântica sobre commit de `main`, após gates. Publicar as imagens de backend e frontend nos repositórios públicos de Diego no Docker Hub (decisão de 01/12/2026; imagens nunca contêm segredos ou dados) e registrar digests do mesmo commit. Verificar P01 antes de publicar. Não mudar registry por conveniência.
 
 A VPS Hostinger executa somente Docker Compose com imagens prontas. Não compilar no servidor. Publicação parcial não é release pronta; não sobrescrever tags para ocultar falha. Banco e backend não ficam expostos à internet.
 
@@ -81,7 +81,7 @@ Manter `README.md` com visão geral, pré-requisitos, estrutura, variáveis, exe
 
 1. Clonar, configurar ambiente e subir banco local; executar backend/frontend; fluxo inicial do administrador.
 2. Executar testes, interpretar relatórios e resolver problemas comuns.
-3. Configurar GitHub Actions, segredos e repositórios privados Docker Hub; gerar uma release identificável.
+3. Configurar GitHub Actions, segredos e repositórios públicos do Docker Hub; gerar uma release identificável.
 4. Preparar VPS, DNS `contas.malyah.tech`, TLS/renovação, volumes, permissões e login de leitura no registry.
 5. Fazer backup consistente, baixar imagens, executar migração, subir versão e verificar saúde/fluxos.
 6. Tratar falha de migração e rollback; distinguir rollback de aplicação de restauração do banco.

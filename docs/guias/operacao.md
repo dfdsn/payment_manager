@@ -23,11 +23,11 @@ Execute `backend/mvnw verify`, depois `backend/mvnw -Pmutation verify -DskipITs`
 
 Relatórios ficam em `backend/target/site/jacoco`, `backend/target/pit-reports`, `backend/target/*-reports`, `frontend/test-results` e `frontend/playwright-report`.
 
-## 3. GitHub Actions e imagens privadas
+## 3. GitHub Actions e imagens no Docker Hub
 
 Crie o repositório Git, uma branch por história e PR para `main`. Proteja `main`, exija os jobs `backend` e `frontend`, revisão e histórico sem force-push. A CI não recebe segredos reais.
 
-Antes de publicar, resolva P01 e crie dois repositórios privados no Docker Hub. Configure no GitHub os secrets `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `DOCKERHUB_BACKEND_REPOSITORY` e `DOCKERHUB_FRONTEND_REPOSITORY`. O token deve ter o menor escopo possível.
+Antes de publicar, use os repositórios públicos `dfdsn/account-manager-api` (backend) e `dfdsn/account-manager-web` (frontend), já fixados nos workflows. Configure no GitHub os secrets `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN`. O token deve ter o menor escopo possível.
 
 Depois dos gates e de um merge em `main`, crie uma tag SemVer, por exemplo `v1.0.0`. `release.yml` reexecuta os gates, publica backend/frontend com a mesma versão e produz um manifesto de commit e digests. Não reutilize a tag nem publique `latest`. Se uma imagem falhar, a release está incompleta; não esconda a falha sobrescrevendo tags.
 

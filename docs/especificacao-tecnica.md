@@ -22,7 +22,7 @@ Detalhes classificados como **baseline técnica proposta** são escolhas de impl
 - PostgreSQL em Docker, banco único; Flyway versiona todas as alterações de estrutura.
 - API JSON no mesmo domínio do frontend: `https://contas.malyah.tech/api/v1`.
 - VPS Hostinger KVM 2, uso pessoal. Confirmar CPU, RAM, disco, arquitetura e serviços existentes antes de definir limites; nome do plano não comprova os recursos livres.
-- Backend e frontend como duas imagens privadas no Docker Hub; frontend servido por Nginx. Produção executa Compose com `image:`, sem `build:`.
+- Backend e frontend como duas imagens em repositórios públicos do Docker Hub, sem segredos ou dados embutidos; frontend servido por Nginx. Produção executa Compose com `image:`, sem `build:`.
 - Sem Redis, broker, Kubernetes, microserviços ou serviços de identidade separados no MVP.
 
 ### 2.2 Módulos e responsabilidades

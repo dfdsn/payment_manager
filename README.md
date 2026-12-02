@@ -374,16 +374,33 @@ No GitHub, configure `main` protegida, exija PR e os jobs `backend` e `frontend`
 
 ## Docker Hub e release
 
-Antes de publicar, resolva P01: a conta precisa comportar **dois repositórios privados**. Não torne imagens públicas nem junte os artefatos para contornar o plano.
+Por decisão de Diego (01/12/2026), backend e frontend são publicados nos **repositórios públicos** que ele já tem no Docker Hub (plano gratuito). Qualquer pessoa pode baixar as imagens: nunca coloque segredo, `.env`, dados ou credenciais dentro delas; tudo isso continua só no servidor.
 
 Secrets do GitHub:
 
 - `DOCKERHUB_USERNAME`
-- `DOCKERHUB_TOKEN` com escrita apenas nos repositórios necessários
-- `DOCKERHUB_BACKEND_REPOSITORY` (`usuario/account-manager-backend`)
-- `DOCKERHUB_FRONTEND_REPOSITORY` (`usuario/account-manager-frontend`)
+- `DOCKERHUB_TOKEN` (Personal Access Token com permissão *Read & Write*)
+
+Os repositórios ficam fixos nos workflows: `dfdsn/account-manager-api` (backend) e `dfdsn/account-manager-web` (frontend).
 
 Após checks verdes e commit em `main`, uma tag como `v1.0.0` aciona `.github/workflows/release.yml`. O workflow valida SemVer, reexecuta gates, publica as duas imagens com tag `1.0.0` e salva um manifesto com commit/digests. Não publica `latest`. A publicação não foi executada nesta etapa.
+
+Além da release, `.github/workflows/publish-main.yml` publica as duas imagens a cada push em `main`, **somente depois que o CI daquele commit fica verde**. Usa os mesmos secrets e repositórios e gera duas tags por imagem:
+
+- `sha-<commit completo>`: imutável; é a que deve ir em `BACKEND_IMAGE`/`FRONTEND_IMAGE` no servidor.
+- `main`: móvel, aponta para o último commit publicado; serve só para inspeção rápida, nunca para selecionar produção (D07).
+
+Enquanto os secrets não existirem, o workflow termina com aviso e não publica nada. Ele não substitui a release SemVer, que continua sendo o marco de versão com suíte completa.
+
+No servidor não é preciso `docker login`, porque os repositórios são públicos:
+
+```sh
+# .env do servidor
+BACKEND_IMAGE=dfdsn/account-manager-api:sha-<commit>
+FRONTEND_IMAGE=dfdsn/account-manager-web:sha-<commit>
+
+BACKUP_CONFIRMED=yes deploy/scripts/update.sh   # pull, migration e up -d
+```
 
 ## VPS, atualização e rollback
 
