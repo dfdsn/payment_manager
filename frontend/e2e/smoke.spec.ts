@@ -1111,3 +1111,100 @@ test('H09.1 navigates on a phone by keyboard and adds an expense from the quick 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('H09.2 attaches a photo on a phone after previewing it, with the gallery when the camera gives nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Counts any camera/microphone/permission request made by the page itself: H09.2 must not ask for anything up front.
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    (window as unknown as { mediaCalls: string[] }).mediaCalls = calls;
+    if (navigator.mediaDevices) {
+      navigator.mediaDevices.getUserMedia = () => { calls.push('getUserMedia'); return Promise.reject(new Error('blocked')); };
+    }
+    if (navigator.permissions) {
+      const query = navigator.permissions.query.bind(navigator.permissions);
+      navigator.permissions.query = descriptor => { calls.push(`permissions:${descriptor.name}`); return query(descriptor); };
+    }
+  });
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  const expense = { id: 'e1', origin: 'MANUAL', chargeConfirmed: true, description: 'Conta de luz', amount: '180.00',
+    currency: 'BRL', status: 'PENDING', dueDate: '2026-12-10', paymentDate: null, paidAmount: null, paidByUserId: null,
+    referenceDate: '2026-12-10', overdue: false, categoryName: null, categoryId: null, responsibleUserId: null,
+    responsibleDisplayName: null, notes: null, createdByDisplayName: 'Diego', paidByDisplayName: null,
+    createdAt: '2026-12-01T12:00:00Z', version: 1, paymentAudit: null, chargeConfirmation: null, history: [] };
+  const attachments: unknown[] = [];
+  const uploads: { key: string | undefined; body: string }[] = [];
+  const otherWrites: string[] = [];
+  page.on('request', request => {
+    if (request.method() !== 'GET' && !request.url().endsWith('/api/v1/expenses/e1/attachments')) otherWrites.push(request.url());
+  });
+  await page.route('**/api/v1/identity/me', route => route.fulfill(json({ userId: 'actor', displayName: 'Diego',
+    email: 'diego@example.com', spaceId: 's', spaceName: 'Minha casa', role: 'ADMINISTRATOR', currency: 'BRL',
+    locale: 'pt-BR', timeZone: 'America/Sao_Paulo' })));
+  await page.route('**/api/v1/identity/members', route => route.fulfill(json([{ userId: 'actor', displayName: 'Diego', currentUser: true }])));
+  await page.route('**/api/v1/categories**', route => route.fulfill(json([])));
+  await page.route('**/api/v1/auth/csrf', route => route.fulfill(json({ headerName: 'X-XSRF-TOKEN' })));
+  await page.route('**/api/v1/expenses/filter-options', route => route.fulfill(json({ responsiblePeople: [], payerPeople: [] })));
+  await page.route('**/api/v1/expenses?**', route => route.fulfill(json({ content: [expense], page: 0, size: 20,
+    totalElements: 1, totalPages: 1, sort: 'REFERENCE_DATE', direction: 'ASC' })));
+  await page.route('**/api/v1/expenses/e1', route => route.fulfill(json(expense)));
+  await page.route('**/api/v1/expenses/e1/history**', route => route.fulfill(json({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0 })));
+  await page.route('**/api/v1/expenses/e1/attachments', async route => {
+    if (route.request().method() === 'GET') return route.fulfill(json(attachments));
+    uploads.push({ key: route.request().headers()['idempotency-key'], body: route.request().postDataBuffer()?.toString('latin1') ?? '' });
+    const item = { id: 'a1', name: 'foto-da-conta.jpg', mediaType: 'image/jpeg', size: 1234, uploadedByUserId: 'actor',
+      uploadedByDisplayName: 'Diego', uploadedAt: '2026-12-02T10:00:00Z' };
+    attachments.push(item);
+    return route.fulfill(json(item, 201));
+  });
+  await page.route('**/api/v1/notifications/inbox**', route => route.fulfill(json({ items: [], page: 0, size: 20,
+    totalItems: 0, totalPages: 0, unreadCount: 0, view: 'ACTIVE' })));
+
+  await page.goto('/despesas?despesa=e1');
+  await expect(page.getByText('Anexos de Conta de luz')).toBeVisible();
+  const capture = page.getByTestId('image-capture');
+  await expect(capture.getByRole('button', { name: 'Tirar foto' })).toBeVisible();
+  await expect(capture.getByRole('button', { name: 'Escolher da galeria' })).toBeVisible();
+  await expect(capture.getByTestId('image-capture-camera-input')).toHaveAttribute('capture', 'environment');
+
+  // A large landscape photo made by the browser itself, so the preview decodes a real JPEG.
+  const photo = Buffer.from(await page.evaluate(() => {
+    const canvas = document.createElement('canvas'); canvas.width = 2400; canvas.height = 1600;
+    const context = canvas.getContext('2d')!; context.fillStyle = '#2a6'; context.fillRect(0, 0, 2400, 1600);
+    context.fillStyle = '#fff'; context.font = '200px sans-serif'; context.fillText('R$ 180,00', 300, 900);
+    return canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+  }), 'base64');
+
+  // Camera refused or closed without a photo: nothing is selected and the gallery still works.
+  const cameraChooser = page.waitForEvent('filechooser');
+  await capture.getByRole('button', { name: 'Tirar foto' }).click();
+  await (await cameraChooser).setFiles([]);
+  await expect(capture.getByTestId('image-capture-preview')).toHaveCount(0);
+
+  // A file that is not a JPEG/PNG is refused before any upload.
+  const wrongChooser = page.waitForEvent('filechooser');
+  await capture.getByRole('button', { name: 'Escolher da galeria' }).click();
+  await (await wrongChooser).setFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('RIFF....WEBPVP8 ') });
+  await expect(capture.getByTestId('image-capture-error')).toContainText('Somente imagens JPG ou PNG');
+
+  const galleryChooser = page.waitForEvent('filechooser');
+  await capture.getByRole('button', { name: 'Escolher da galeria' }).click();
+  await (await galleryChooser).setFiles({ name: 'foto-da-conta.jpg', mimeType: 'image/jpeg', buffer: photo });
+  const preview = capture.getByTestId('image-capture-preview');
+  await expect(preview.getByRole('img', { name: 'Prévia de foto-da-conta.jpg' })).toBeVisible();
+  await expect(capture.getByTestId('image-capture-error')).toHaveCount(0);
+  expect(await preview.getByRole('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2400);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(uploads).toEqual([]);
+
+  await capture.getByRole('button', { name: 'Anexar imagem' }).click();
+  await expect(page.getByText('foto-da-conta.jpg · 1234 bytes')).toBeVisible();
+  await expect(preview).toHaveCount(0);
+  expect(uploads).toHaveLength(1);
+  expect(uploads[0].key).toMatch(/^[0-9a-f-]{36}$/);
+  expect(uploads[0].body).toContain('filename="foto-da-conta.jpg"');
+  expect(uploads[0].body).toContain('Content-Type: image/jpeg');
+  expect(otherWrites).toEqual([]);
+  expect(await page.evaluate(() => (window as unknown as { mediaCalls: string[] }).mediaCalls)).toEqual([]);
+});

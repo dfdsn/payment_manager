@@ -14,7 +14,7 @@ describe('ExpenseComponent', () => {
   const api = {
     newIdempotencyKey: vi.fn(), list: vi.fn(), create: vi.fn(), settle: vi.fn(), get: vi.fn(), correct: vi.fn(),
     reversePayment: vi.fn(), cancel: vi.fn(), settleBatch: vi.fn(), history: vi.fn(), filterOptions: vi.fn(),
-    confirmCharge: vi.fn(),
+    confirmCharge: vi.fn(), attachments: vi.fn(), uploadAttachment: vi.fn(),
   };
   const csv = { expenses: vi.fn(() => new Subject<any>()), forecasts: vi.fn() };
 
@@ -27,6 +27,7 @@ describe('ExpenseComponent', () => {
     }));
     api.history.mockReturnValue(of({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }));
     api.filterOptions.mockReturnValue(of({ responsiblePeople: [], payerPeople: [] }));
+    api.attachments.mockReturnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [ExpenseComponent],
       providers: [{ provide: ExpenseService, useValue: api }, provideRouter([]), { provide: CsvExportService, useValue: csv },
@@ -467,6 +468,75 @@ describe('ExpenseComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Valor da parcela definido pela compra parcelada');
     const amount = fixture.nativeElement.querySelector('input[formcontrolname="amount"][readonly]');
     expect(amount).not.toBeNull();
+  });
+
+  describe('H09.2 photo attachment', () => {
+    const photo = () => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), new Uint8Array(1024)], '1701.jpg', { type: 'image/jpeg' });
+    const expense = { id: 'e1', description: 'Luz', status: 'PENDING', version: 1 } as any;
+    let capture: { reset: ReturnType<typeof vi.fn> };
+
+    function openDetail(items: any[] = []) {
+      api.get.mockReturnValue(of(expense));
+      api.attachments.mockReturnValue(of(items));
+      fixture.componentInstance.loadDetail('e1');
+      fixture.detectChanges();
+      capture = { reset: vi.fn() };
+      vi.spyOn(fixture.componentInstance as any, 'photoCapture').mockReturnValue(capture);
+    }
+
+    it('offers camera and gallery inside the attachment card, disabled at five attachments', () => {
+      openDetail();
+      const card = fixture.nativeElement.querySelector('[data-testid="image-capture"]') as HTMLElement;
+      expect(card).not.toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('Foto do comprovante ou da conta');
+      expect(card.querySelector<HTMLButtonElement>('[data-testid="image-capture-camera"]')!.disabled).toBe(false);
+      api.attachments.mockReturnValue(of([1, 2, 3, 4, 5].map(n => ({ id: `a${n}`, name: `a${n}.pdf`, size: 1, uploadedByDisplayName: 'Autor' }))));
+      fixture.componentInstance.loadAttachments('e1');
+      fixture.detectChanges();
+      expect(card.querySelector<HTMLButtonElement>('[data-testid="image-capture-camera"]')!.disabled).toBe(true);
+      expect(card.querySelector<HTMLButtonElement>('[data-testid="image-capture-gallery"]')!.disabled).toBe(true);
+    });
+
+    it('uploads a confirmed photo as a normal attachment with its own key and clears the preview', () => {
+      openDetail();
+      api.uploadAttachment.mockReturnValue(of({ id: 'a1' }));
+      const file = photo();
+      fixture.componentInstance.attachImage(file, 'e1');
+      expect(api.uploadAttachment).toHaveBeenCalledExactlyOnceWith('e1', file, 'next-key');
+      expect(capture.reset).toHaveBeenCalledTimes(1);
+      expect(api.attachments).toHaveBeenCalledTimes(2);
+      // Attaching never creates, corrects or settles anything else (and there is no analysis call to make).
+      for (const call of [api.create, api.correct, api.settle, api.settleBatch, api.confirmCharge]) expect(call).not.toHaveBeenCalled();
+    });
+
+    it('keeps the photo for another try when the upload fails, with a message for each failure', () => {
+      openDetail();
+      const cases: [HttpErrorResponse, string][] = [
+        [new HttpErrorResponse({ status: 413, error: '<html>413</html>' }), 'O arquivo passa do limite de 10 MB e não foi enviado.'],
+        [new HttpErrorResponse({ status: 0 }), 'Sem conexão com o servidor. O anexo não foi enviado'],
+        [new HttpErrorResponse({ status: 400, error: { message: 'Somente PDF, JPG e PNG são aceitos, conforme o conteúdo real.' } }), 'conforme o conteúdo real'],
+        [new HttpErrorResponse({ status: 409, error: { message: 'A despesa já possui cinco anexos.' } }), 'cinco anexos'],
+        [new HttpErrorResponse({ status: 502, error: 'Bad gateway' }), 'O anexo não foi enviado.'],
+      ];
+      for (const [error, message] of cases) {
+        api.uploadAttachment.mockReturnValueOnce(throwError(() => error));
+        fixture.componentInstance.attachImage(photo(), 'e1');
+        fixture.detectChanges();
+        expect(fixture.componentInstance.attachmentError()).toContain(message);
+        expect(fixture.componentInstance.attachmentLoading()).toBe(false);
+      }
+      expect(capture.reset).not.toHaveBeenCalled();
+    });
+
+    it('still accepts PDF documents through the original picker', () => {
+      openDetail();
+      api.uploadAttachment.mockReturnValue(of({ id: 'a1' }));
+      const pdf = new File(['%PDF-1.7'], 'conta.pdf', { type: 'application/pdf' });
+      const input = { files: [pdf], value: 'C:/fakepath/conta.pdf' } as unknown as HTMLInputElement;
+      fixture.componentInstance.uploadAttachment({ target: input } as unknown as Event, 'e1');
+      expect(api.uploadAttachment).toHaveBeenCalledExactlyOnceWith('e1', pdf, 'next-key');
+      expect(input.value).toBe('');
+    });
   });
 });
 

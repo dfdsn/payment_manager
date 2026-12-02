@@ -16,6 +16,14 @@ import {
 } from './expense.service';
 import { CsvExportButtonComponent } from '../reports/csv-export-button.component';
 import { CsvExportService } from '../reports/csv-export.service';
+import { ImageCaptureComponent } from '../capture/image-capture.component';
+
+function attachmentErrorMessage(error: HttpErrorResponse): string {
+  if (error.status === 413) return 'O arquivo passa do limite de 10 MB e não foi enviado.';
+  if (error.status === 0) return 'Sem conexão com o servidor. O anexo não foi enviado; tente de novo quando a conexão voltar.';
+  const message = typeof error.error === 'object' ? error.error?.message : undefined;
+  return message ?? 'O anexo não foi enviado.';
+}
 
 const MONEY = /^\d{1,8}([.,]\d{1,2})?$/;
 const positiveAmount = (control: AbstractControl<string>): ValidationErrors | null =>
@@ -25,7 +33,7 @@ const positiveAmount = (control: AbstractControl<string>): ValidationErrors | nu
   selector: 'app-expense',
   imports: [
     ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule,
-    MatFormFieldModule, MatInputModule, CsvExportButtonComponent,
+    MatFormFieldModule, MatInputModule, CsvExportButtonComponent, ImageCaptureComponent,
   ],
   templateUrl: './expense.component.html',
   styleUrl: './expense.component.scss',
@@ -40,6 +48,7 @@ export class ExpenseComponent implements OnInit {
   private readonly router = inject(Router, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
   private readonly newDescription = viewChild<ElementRef<HTMLInputElement>>('newDescription');
+  private readonly photoCapture = viewChild<ImageCaptureComponent>('photoCapture');
   readonly categories = signal<Category[]>([]);
   readonly members = signal<SpaceMember[]>([]);
   readonly responsibleFilterPeople = signal<import('./expense.service').ExpenseFilterPerson[]>([]);
@@ -493,10 +502,22 @@ export class ExpenseComponent implements OnInit {
   uploadAttachment(event: Event, expenseId: string) {
     const input = event.target as HTMLInputElement; const file = input.files?.[0];
     if (!file) return;
+    this.sendAttachment(expenseId, file, () => { input.value = ''; });
+  }
+
+  /** H09.2: a confirmed photo is a normal attachment; nothing else (no analysis) is started. */
+  attachImage(file: File, expenseId: string) {
+    this.sendAttachment(expenseId, file, () => undefined, () => this.photoCapture()?.reset());
+  }
+
+  private sendAttachment(expenseId: string, file: File, always: () => void, succeeded: () => void = () => undefined) {
     this.attachmentLoading.set(true); this.attachmentError.set(null);
     this.expensesApi.uploadAttachment(expenseId, file, this.expensesApi.newIdempotencyKey())
-      .pipe(finalize(() => { this.attachmentLoading.set(false); input.value = ''; }))
-      .subscribe({ next: () => this.loadAttachments(expenseId), error: e => this.attachmentError.set(e.error?.message ?? 'O anexo não foi enviado.') });
+      .pipe(finalize(() => { this.attachmentLoading.set(false); always(); }))
+      .subscribe({
+        next: () => { succeeded(); this.loadAttachments(expenseId); },
+        error: (e: HttpErrorResponse) => this.attachmentError.set(attachmentErrorMessage(e)),
+      });
   }
 
   downloadAttachment(expenseId: string, item: import('./expense.service').ExpenseAttachment) {
