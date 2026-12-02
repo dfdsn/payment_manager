@@ -1,10 +1,10 @@
 # Progresso de implementação — account_Manager
 
-Versão 1.0 • Atualizado em 27/11/2026.
+Versão 1.0 • Atualizado em 02/12/2026.
 
 **Integração da T36 com a H09.1:** conflitos de documentação e dependências reconciliados; a decisão de PWA foi renumerada para T37. Na árvore integrada foram executados `npm ci` (sem vulnerabilidades reportadas), 162 testes de componentes, build de produção, 19 testes smoke, 6 testes PWA e 8 testes Java de segurança/sessão; todos passaram. O build emitiu avisos de orçamento e de template. Os testes de navegador inicialmente não iniciaram por falta do Chromium do Playwright e passaram após sua instalação. A instalação em Android real e o envio real de WhatsApp continuam pendentes.
 
-**Estado atual: E09 iniciado (H09.1 em validação, falta instalar nos celulares reais); E08 em andamento (H08.1, H08.2 e H08.3 concluídas; H08.4 e H08.5 em validação, sem envio real).** E07 concluído (H07.1–H07.3). H07.1 (fechar mês com retrato imutável), H07.2 (sinalizar alterações posteriores, calculada a cada consulta) e H07.3 (gerar e consultar versões) estão concluídas com matrizes conferidas em PostgreSQL 17.6, gates, smoke e E2E full-stack. E01, E02, E04, E05, E06 e E07 estão concluídos; H03.3 mantém validação independente.
+**Estado atual: E09 em andamento (H09.1 e H09.2 em validação, faltam instalação e câmera nos celulares reais); E08 em andamento (H08.1, H08.2 e H08.3 concluídas; H08.4 e H08.5 em validação, sem envio real).** E07 concluído (H07.1–H07.3). H07.1 (fechar mês com retrato imutável), H07.2 (sinalizar alterações posteriores, calculada a cada consulta) e H07.3 (gerar e consultar versões) estão concluídas com matrizes conferidas em PostgreSQL 17.6, gates, smoke e E2E full-stack. E01, E02, E04, E05, E06 e E07 estão concluídos; H03.3 mantém validação independente.
 
 ## Resumo
 
@@ -12,10 +12,10 @@ Versão 1.0 • Atualizado em 27/11/2026.
 |---|---|
 | PRD v2.0 e backlog | Documentados anteriormente; acompanhar esta entrega em `docs/`. |
 | Especificação, decisões e AGENTS | Preservados e atualizados com a baseline efetiva e seus limites de validação. |
-| Histórias | 30 de 46 concluídas (H08.4, H08.5 e H09.1 em validação); E01, E02, E04, E05, E06 e E07 concluídos; E03 depende da validação final de H03.3. |
+| Histórias | 30 de 46 concluídas (H08.4, H08.5, H09.1 e H09.2 em validação); E01, E02, E04, E05, E06 e E07 concluídos; E03 depende da validação final de H03.3. |
 | Critérios do PRD | CA-01 aprovado. CA-02 comprova uso, quitação individual/em lote, correção, reversão e cancelamento pelos dois papéis, mantendo WhatsApp para E08; CA-03 segue parcialmente validado; CA-04 tem cadastro, quitação, correção, reversão/cancelamento, lote atômico, histórico e conflitos aprovados, restando reflexos de dashboard/fechamento para E06/E07. CA-06 está aprovado no escopo existente; totais e alertas serão revalidados quando E06/E08 existirem. |
 | Provedores e infraestrutura | P00 e P04 encerradas. Gmail real validado para confirmação, recuperação e convite. P01–P03 e P05–P09 mantêm seus estados em `decisoes-pendentes.md`. |
-| Próxima ação | Revisão do PR da T36 (WhatsApp pela Evolution API) por Diego e instalação da H09.1 nos dois celulares Android (roteiro no README). Depois, H09.2 (câmera/galeria). Em paralelo, concluir os itens da P03 e obter autorização para o primeiro envio real antes de concluir H08.4/H08.5 e o E08. |
+| Próxima ação | Revisão do PR da H09.2 (câmera/galeria) por Diego; instalar a H09.1 e testar a câmera da H09.2 nos dois celulares Android (roteiros no README). Depois, H09.3 (desconexão). Em paralelo, concluir os itens da P03 e obter autorização para o primeiro envio real antes de concluir H08.4/H08.5 e o E08. |
 
 ## Estados permitidos
 
@@ -78,7 +78,7 @@ Títulos e IDs preservados do backlog. Consulte cada história para critérios c
 | H08.4 | Enviar e acompanhar WhatsApp real | Em validação | Desde a T36 (27/11/2026) o provedor é a Evolution API (texto livre, consulta de estado da instância antes do envio, webhook com segredo em cabeçalho). Originalmente: envio pela Meta Cloud API ao administrador com consentimento, revalidado imediatamente antes da chamada (fora de transação), aceite distinto de entrega, incerteza sem reenvio, webhook assinado e deduplicado sem regressão, mensagem de teste e acompanhamento na página do resumo (V27, T34). Desligado por padrão. 455 Java, JaCoCo 98,38%/94,06%, PIT 91%, 216 ITs em Testcontainers 17.6 (17 da matriz W1–W21 com servidor Meta **simulado**), 147 frontend, smoke 17/17 e E2E full-stack aprovados. **Sem envio real:** depende da P03 e da autorização do Diego. Evidência: `docs/evidencias/H08.4.md`. |
 | H08.5 | Revalidar e tratar falhas sem acúmulo | Em validação | Revalidação antes de cada tentativa (conteúdo recomposto, vazio não sai), novas tentativas só após recusa certa com esperas 1/5/15/30 min (máx. 5) dentro da janela não extensível, `RETRY_WAITING` na mesma entrega, expiração `NOT_SENT_IN_WINDOW`, incerto nunca reenviado (reconciliado pelo webhook só com a Meta; com a Evolution API, desde a T36, fica incerto), suspensão do canal em falha permanente mantendo número e consentimento, retomada segura após reinício e visibilidade ao administrador (V28, T35). 477 Java, JaCoCo 98,44%/94,15%, PIT 91%, 229 ITs em Testcontainers 17.6 (30 de `WhatsAppDeliveryPostgresIT`, matriz R1–R21 com Meta **simulada**), 149 frontend e smoke 18/18 aprovados; E2E full-stack não executado nesta sessão (restrição de horário do teste). **Sem envio real:** depende da P03 e da autorização do Diego. Evidência: `docs/evidencias/H08.5.md`. |
 | H09.1 | Instalar e navegar pelo celular | Em validação | PWA instalável (manifesto, ícones, service worker do Angular só com o app shell, sem cache de `/api`), menu responsivo acessível, **Adicionar despesa** em toda tela e atalho no ícone, `/entrar` reconhece sessão, aviso de nova versão; `no-store` também no `401` de sessão expirada; cabeçalhos do nginx (T37). Dependências do frontend atualizadas por alertas do `npm audit`. 480 Java, 229 ITs em Testcontainers 17.6, JaCoCo 98,46%/94,15%, PIT 91%, 162 frontend, smoke 19/19, `e2e:pwa` 6/6 (instalabilidade sem erros no Chromium) e E2E full-stack com nginx aprovados. **Falta instalar nos dois Android reais.** Evidência: `docs/evidencias/H09.1.md`. |
-| H09.2 | Capturar ou selecionar imagem | Não iniciado | — |
+| H09.2 | Capturar ou selecionar imagem | Em validação | **Tirar foto** (câmera do navegador, `capture`) e **Escolher da galeria** no cartão de anexos, prévia com confirmação explícita, nada pedido ao abrir, câmera negada não impede a galeria; componente reutilizável no E10, sem IA. nginx passou a aceitar 11 MB em `/api` (antes `413` acima de 1 MB). `npm audit`: `cross-spawn` 7.1.2 e override `tar@8.0.4`. 182 frontend, smoke 20/20, `e2e:pwa` 6/6 e E2E full-stack com nginx (foto de vários MB conferida por SHA-256) aprovados; rotas de anexo, que respondiam `404` na aplicação rodando desde a H03.3 (`@ConditionalOnBean` no controller), corrigidas. **Falta usar a câmera nos dois Android reais.** Evidência: `docs/evidencias/H09.2.md`. |
 | H09.3 | Tratar desconexão de forma clara | Não iniciado | — |
 | H10.1 | Solicitar análise e revisar sugestões | Não iniciado | — |
 | H10.2 | Criar avulsa ou vincular a existente | Não iniciado | — |
@@ -659,6 +659,7 @@ Publicação de uma imagem isolada não fecha a release. Uma restauração deve 
 | 29/09/2026 | H08.3 concluída: avisos internos por membro na transação do resumo, falhas de WhatsApp só para o administrador atual, ler/dispensar idempotentes e situação atual separada do resumo; matriz N1–N14 conferida em PostgreSQL 17.6, gates (JaCoCo 98,33%/93,70%, PIT 91%), 143 frontend, smoke 16/16 e E2E full-stack com o job real. Checkpoint atendido; H08.4 iniciada.
 | 29/09/2026 | H08.4 em validação: envio pela Meta Cloud API com revalidação antes da chamada, aceite distinto de entrega, incerteza sem reenvio, webhook assinado e mensagem de teste; matriz W1–W22 conferida com servidor Meta simulado em PostgreSQL 17.6, gates (JaCoCo 98,38%/94,06%, PIT 91%), 147 frontend, smoke 17/17 e E2E full-stack. Sem envio real: depende da P03 e da autorização do Diego.
 | 29/09/2026 | H08.5 em validação: revalidação antes de cada tentativa, novas tentativas só após recusa certa dentro da janela não extensível, incerto nunca reenviado e reconciliado pelo webhook, suspensão do canal em falha permanente e retomada segura após reinício; matriz R1–R21 com Meta simulada em PostgreSQL 17.6, gates (JaCoCo 98,44%/94,15%, PIT 91%), 149 frontend e smoke 18/18. Sem envio real (P03); E08 não concluído. |
+| 02/12/2026 | H09.2 em validação: câmera e galeria com prévia e confirmação no cartão de anexos, sem pedido de permissão ao abrir e sem IA; limite de 11 MB no nginx; rotas de anexo (404 na aplicação rodando) corrigidas; 182 frontend, smoke 20/20, PWA 6/6 e E2E full-stack. Câmera nos celulares reais pendente. |
 | 27/11/2026 | T36: WhatsApp passa a usar a Evolution API hospedada por Diego (URL, chave, instância e segredo do webhook por variável de ambiente); testado com a Evolution API simulada; H08.4 e H08.5 seguem em validação (P03). |
 
 ## Registro H09.1
@@ -678,4 +679,23 @@ Limitações e cenários futuros: Chrome Android real; desconexão clara é a H0
 Documentação atualizada: README.md, docs/openapi.yaml, docs/decisoes-pendentes.md, docs/evidencias/H09.1.md e este arquivo.
 Condição de conclusão ou desbloqueio: instalar, abrir pela tela inicial, navegar e cadastrar nos dois Android (I18), registrando modelo e versões.
 Próximo passo: revisão do PR por Diego e teste nos celulares; depois H09.2.
+```
+
+## Registro H09.2
+
+```text
+História / objetivo: H09.2 — Capturar ou selecionar imagem.
+Estado / responsável / data: Em validação / desenvolvimento / 02/12/2026. Falta usar a câmera nos dois celulares Android reais (RNF-UX-04, CA-22).
+Requisitos e critérios de aceite relacionados: H09.2 do backlog; PRD RF-WEB-03, RNF-UX-04, CA-22; especificação (câmera negada oferece upload/manual; anexos privados).
+Decisões e pendências aplicáveis: T38 registrada; D24 aplicada. P02 (HTTPS) precisa aceitar 11 MB. Diego pediu para seguir com a próxima história (02/12/2026).
+Branch / commit / PR: branch `claude/project-thread-v8d99v` a partir de `main` em `3fef2f3` (PR #18 integrado); PR para `main`. Nada foi publicado ou implantado.
+Arquivos e comportamento alterados: backend (`AttachmentController` com `@ConditionalOnProperty` em vez de `@ConditionalOnBean`; todas as rotas de anexo respondiam 404 na aplicação rodando; `AttachmentControllerRegistrationTest`); frontend (novo `capture/image-capture.component`, cartão de anexos em Despesas, mensagens de envio, nginx.conf com client_max_body_size 11m, smoke e full-stack H09.2); dependências (`cross-spawn` 7.1.2, override `tar@8.0.4`).
+Migrações e impacto sobre dados: nenhuma.
+Testes executados: 182 Vitest; build Angular; 20 smoke; 6 e2e:pwa; E2E full-stack 1/1 com nginx e backend com relógio deslocado para 29/09/2026; nginx 1.29.1 com 2,5 MB (antes 413, depois encaminhado); npm audit sem vulnerabilidades. Backend (JUnit, ITs, JaCoCo, PIT) sem alteração, conferido pela CI.
+Cobertura e mutação aplicáveis: sem código novo no backend; limites inalterados.
+Validação manual / integração real: câmera nos celulares reais não executada (sem aparelho no ambiente).
+Limitações e cenários futuros: Chrome Android real; ng add/ng update indisponíveis enquanto houver o override de tar; E10 reutiliza o componente; desconexão clara é a H09.3.
+Documentação atualizada: README.md, docs/openapi.yaml, docs/decisoes-pendentes.md, docs/guias/operacao.md, docs/evidencias/H09.2.md e este arquivo.
+Condição de conclusão ou desbloqueio: fotografar, ver a prévia, anexar, negar a câmera e usar a galeria nos dois Android (C15), registrando modelo e versões.
+Próximo passo: revisão do PR por Diego e teste nos celulares; depois H09.3.
 ```

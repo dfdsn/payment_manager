@@ -349,7 +349,7 @@ E2E_CLOCK_OFFSET_DAYS=-40 npm run e2e:full-stack
 
 `FAKETIME_DONT_FAKE_MONOTONIC=1` evita a lentidão observada antes com libfaketime. Sem `E2E_CLOCK_OFFSET_DAYS` o teste usa o relógio real. Os smokes H07.1 e H07.3 fixam o relógio do navegador em 29/09/2026 pelo mesmo motivo.
 
-`e2e:smoke` usa respostas simuladas pelo próprio Playwright (nunca em produção) e cobre a configuração inicial e a confirmação de valor variável com conflito. `e2e:full-stack` pressupõe `compose.full-local.yml` saudável e banco vazio; ele percorre configuração, confirmação, login, convite e papéis, além de criar/usar/renomear/arquivar categoria, atribuir responsável, consultar histórico, cadastrar/quitar despesas, validar a correção obrigatória antes de reverter uma paga sem vencimento, reverter/cancelar, simular duas edições concorrentes e provar a rejeição integral e o sucesso de um lote pela interface, além de confirmar uma cobrança variável na despesa e numa previsão. Depois valida transferência, saída/revogação e recuperação de senha. O E2E local usa Chrome instalado. A CI instala Chromium fixado pelo Playwright. Relatórios ficam em `frontend/test-results/` e `frontend/playwright-report/`. Instalação PWA/câmera em Android não é simulada: a instalação no celular real segue o roteiro da seção “Instalar e navegar pelo celular (H09.1)”.
+`e2e:smoke` usa respostas simuladas pelo próprio Playwright (nunca em produção) e cobre a configuração inicial e a confirmação de valor variável com conflito. `e2e:full-stack` pressupõe `compose.full-local.yml` saudável e banco vazio; ele percorre configuração, confirmação, login, convite e papéis, além de criar/usar/renomear/arquivar categoria, atribuir responsável, consultar histórico, cadastrar/quitar despesas, validar a correção obrigatória antes de reverter uma paga sem vencimento, reverter/cancelar, simular duas edições concorrentes e provar a rejeição integral e o sucesso de um lote pela interface, além de confirmar uma cobrança variável na despesa e numa previsão. Depois valida transferência, saída/revogação e recuperação de senha. O E2E local usa Chrome instalado. A CI instala Chromium fixado pelo Playwright. Relatórios ficam em `frontend/test-results/` e `frontend/playwright-report/`. Instalação PWA/câmera em Android não é simulada: a instalação e a câmera no celular real seguem os roteiros das seções “Instalar e navegar pelo celular (H09.1)” e “Capturar ou selecionar imagem (H09.2)”.
 
 ## Integrações locais e reais
 
@@ -455,7 +455,7 @@ Consulte [`docs/progresso.md`](docs/progresso.md) para resultados executados e l
 
 ## Anexos privados (H03.3)
 
-Na visualização de uma despesa, ambos os membros ativos podem anexar, listar, baixar e remover até cinco arquivos PDF, JPG ou PNG de no máximo 10 MB cada. O backend valida a assinatura real do conteúdo; o nome original é apenas metadado e nunca compõe o caminho físico. Downloads autenticados usam `Content-Disposition: attachment`, `nosniff` e `no-store`.
+Na visualização de uma despesa, ambos os membros ativos podem anexar, listar, baixar e remover até cinco arquivos PDF, JPG ou PNG de no máximo 10 MB cada. Fotos também podem vir da câmera ou da galeria do celular (H09.2). O backend valida a assinatura real do conteúdo; o nome original é apenas metadado e nunca compõe o caminho físico. Downloads autenticados usam `Content-Disposition: attachment`, `nosniff` e `no-store`.
 
 O backend usa `APP_FILES_ROOT` (padrão `/var/lib/account-manager/files`) e separa `staging/` de `permanent/`. Em Docker, o volume privado `files-full-local`/`private-files` é montado somente no backend e não no Nginx. Para comprovar persistência local, envie um arquivo, recrie somente o container backend sem remover volumes e baixe-o novamente. `docker compose down -v` apaga deliberadamente o ambiente local e não deve ser usado numa atualização.
 
@@ -1274,3 +1274,36 @@ Resultado esperado: tudo acima funciona nos dois celulares. Registre modelo, ver
 | Quero remover o service worker | — | Desinstale o app (tocar e segurar → Desinstalar) e limpe os dados do site; ou, em emergência para todos, publique o `safety-worker.js` do Angular como `ngsw-worker.js` |
 
 Testes: `app.spec.ts`, `session-state.service.spec.ts`, cenários H09.1 de `expense.component.spec.ts` e `account-access.component.spec.ts`, `PrivateResponseCacheHttpTest`, `SessionLifetimeFilterTest`, smoke H09.1 (390 px, só teclado), `e2e:pwa` (build de produção) e o trecho H09.1 do E2E full-stack (nginx + backend + PostgreSQL reais).
+
+### Capturar ou selecionar imagem (H09.2)
+
+**Estado: em validação.** Testado em navegador automatizado (Chrome, tela de 390 px) e no E2E full-stack com nginx; falta usar a câmera nos dois celulares Android reais (RNF-UX-04, CA-22). Evidência: `docs/evidencias/H09.2.md`; decisão T38 em `docs/decisoes-pendentes.md`.
+
+**O que muda para o usuário.** No cartão **Anexos** de uma despesa, além de **Selecionar documento** (PDF, JPG ou PNG), aparece **Foto do comprovante ou da conta** com dois botões:
+
+- **Tirar foto** abre a câmera traseira do próprio Chrome (`<input type="file" accept="image/*" capture="environment">`). No computador, o mesmo botão abre a seleção de arquivo.
+- **Escolher da galeria** abre a galeria/seleção de arquivos, só com JPG e PNG.
+
+A imagem escolhida aparece em prévia, com nome e tamanho. Nada é enviado até tocar **Anexar imagem**; **Descartar** limpa a escolha. Depois do envio, a imagem entra na lista de anexos como qualquer outro arquivo (mesmos limites: 5 anexos, 10 MB, conteúdo JPG/PNG conferido pelo backend). Se o envio falhar, a prévia continua na tela para tentar de novo.
+
+**Permissões.** A página não pede câmera ao abrir e não usa `getUserMedia`: o Android só pergunta quando **Tirar foto** é tocado. Se o acesso for negado ou a câmera não abrir, nada é selecionado e **Escolher da galeria** continua funcionando; o cadastro manual também não depende da imagem. Como é um campo de arquivo, funciona também em `http://` da rede local, ao contrário da instalação da PWA.
+
+**Mensagens.** Imagem vazia, acima de 10 MB (com o tamanho e a sugestão de reduzir a resolução da câmera), formato que não é JPG/PNG pelo conteúdo (HEIC, WebP etc.), imagem que o navegador não consegue exibir, `413` do servidor, sem conexão e as recusas do backend aparecem em português, sem perder a prévia quando o erro é do envio.
+
+**Sem IA.** O componente (`frontend/src/app/capture/image-capture.component.ts`) só entrega o arquivo confirmado a quem o usa. No anexo, isso vira um upload normal; nenhuma análise é disparada. O E10 vai reutilizar o mesmo componente com outro rótulo e seu próprio fluxo de confirmação.
+
+**nginx.** O nginx do frontend recusava com `413` qualquer envio acima de 1 MB (padrão do nginx), o que barrava a maioria das fotos de celular e PDFs maiores. `frontend/nginx.conf` agora aceita `client_max_body_size 11m` em `/api/`, igual ao `spring.servlet.multipart.max-request-size`. O proxy HTTPS da VPS, quando for escolhido na P02, precisa do mesmo limite.
+
+**Rotas de anexo.** Até esta história, o `AttachmentController` dependia de `@ConditionalOnBean` e não era registrado na aplicação rodando: todas as rotas de anexo respondiam `404`. Agora ele segue a mesma condição da configuração de despesas (`spring.datasource.url`), e o E2E full-stack envia e baixa um anexo de verdade.
+
+**Roteiro no celular real** (com a stack local e o encaminhamento USB descritos na H09.1, ou em HTTPS):
+
+1. Abra **Contas**, entre e cadastre uma despesa. Toque nela para ver **Anexos de …**.
+2. Toque **Tirar foto**. Na primeira vez o Android pergunta pela câmera: permita. Fotografe uma conta e confirme na câmera.
+3. Confira a prévia (imagem inteira, sem rolagem lateral), o nome e o tamanho. Toque **Anexar imagem** e confira a nova linha na lista; **Baixar** deve abrir a mesma foto.
+4. Toque **Escolher da galeria**, escolha uma foto existente, confira a prévia e toque **Descartar**: nada é enviado.
+5. Nas configurações do Android, negue a câmera ao Chrome (**Apps → Chrome → Permissões → Câmera → Não permitir**). Toque **Tirar foto**: a câmera não abre ou volta sem foto, e nenhuma imagem é selecionada. **Escolher da galeria** continua funcionando. Volte a permitir a câmera.
+
+Resultado esperado: tudo acima funciona nos dois celulares. Registre modelo, versões do Android e do Chrome e o tamanho das fotos em `docs/evidencias/H09.2.md`.
+
+Testes: `image-capture.component.spec.ts`, cenários H09.2 de `expense.component.spec.ts`, smoke H09.2 (390 px, câmera sem foto, arquivo que não é imagem, prévia, envio) e o trecho H09.2 do E2E full-stack (foto de ~2 MB pelo nginx, conferida byte a byte no download).
