@@ -18,7 +18,10 @@ import com.malyah.accountmanager.expenses.application.AttachmentView;
 
 @RestController
 @RequestMapping("/expenses/{expenseId}/attachments")
-@org.springframework.boot.autoconfigure.condition.ConditionalOnBean(AttachmentUseCase.class)
+// Same condition as ExpensesConfiguration, which defines the use case. @ConditionalOnBean on a scanned controller is
+// evaluated before that configuration registers its beans, so it never matched and every attachment route answered
+// 404 in the running application (found by the H09.2 full-stack E2E).
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "spring.datasource.url")
 class AttachmentController {
     private final AttachmentUseCase useCase;
     AttachmentController(AttachmentUseCase useCase){this.useCase=useCase;}
